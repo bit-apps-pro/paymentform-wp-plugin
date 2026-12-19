@@ -298,6 +298,12 @@ final class SetupController
                     422
                 );
             }
+
+            // Email refused (e.g. disposable or a platform address): show why, so the admin can enter another one.
+            $emailError = $errorCode === 'VALIDATION_ERROR' ? $this->firstFieldError($body['errors'] ?? null, 'email') : null;
+            if ($emailError !== null) {
+                return $this->failure(['next' => 'failed', 'code' => 'invalid_email', 'message' => $emailError], 422);
+            }
         }
 
         // Generic error response.
@@ -481,6 +487,17 @@ final class SetupController
         $first = is_array($errors) && $errors !== [] ? current($errors) : null;
 
         return is_string($first) && $first !== '' ? $first : 'proof_failed';
+    }
+
+    /**
+     * First message the backend's validation `errors` carries for `$field`, or null when there is none.
+     */
+    private function firstFieldError(mixed $errors, string $field): ?string
+    {
+        $messages = is_array($errors) ? ($errors[$field] ?? null) : null;
+        $first = is_array($messages) && $messages !== [] ? current($messages) : null;
+
+        return is_string($first) && $first !== '' ? $first : null;
     }
 
     /**

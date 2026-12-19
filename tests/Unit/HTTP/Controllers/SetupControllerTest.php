@@ -484,6 +484,34 @@ class SetupControllerTest extends TestCase
         ]);
     }
 
+    public function test_handle_forwards_the_backend_email_validation_message(): void
+    {
+        WpHttpMock::queue(422, [
+            'error_code' => 'VALIDATION_ERROR',
+            'message' => 'Use a permanent email address.',
+            'errors' => ['email' => ['Use a permanent email address.']],
+        ]);
+
+        $result = $this->handleSetup();
+
+        $this->assertFailure($result, 422, [
+            'next' => 'failed',
+            'code' => 'invalid_email',
+            'message' => 'Use a permanent email address.',
+        ]);
+    }
+
+    public function test_handle_validation_error_without_an_email_message_falls_through_to_unknown_error(): void
+    {
+        WpHttpMock::queue(422, ['error_code' => 'VALIDATION_ERROR', 'errors' => ['country' => ['Invalid country.']]]);
+
+        $result = $this->handleSetup();
+
+        $this->assertInstanceOf(Response::class, $result);
+        $this->assertSame(500, Response::getHttpStatusCode());
+        $this->assertSame('unknown_error', Response::getCode());
+    }
+
     public function test_handle_returns_502_on_unparseable_422_body(): void
     {
         WpHttpMock::queue(422, 'not-json');
