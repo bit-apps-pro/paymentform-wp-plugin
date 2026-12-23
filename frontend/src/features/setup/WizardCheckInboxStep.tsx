@@ -67,6 +67,9 @@ export function WizardCheckInboxStep({ state, dispatch }: Props) {
     try {
       const result = await checkStatus();
       const next = result.data?.next;
+      // The status effect above moves the wizard to its failed step.
+      if (next === 'failed') return;
+
       if (next === 'connected') {
         // The auto-promote effect will fire too, but trigger immediately so
         // the click feels responsive.

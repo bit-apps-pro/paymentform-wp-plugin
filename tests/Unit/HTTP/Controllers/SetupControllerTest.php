@@ -673,6 +673,26 @@ class SetupControllerTest extends TestCase
         $this->assertFalse(get_transient(self::PENDING_TRANSIENT_KEY));
     }
 
+    public function test_status_reports_failed_provisioning_and_drops_transient(): void
+    {
+        $this->stashPendingSetupToken();
+        WpHttpMock::queue(200, ['data' => [
+            'status' => 'check_inbox',
+            'email_verified' => true,
+            'authorized' => true,
+            'provisioning' => 'failed',
+        ]]);
+
+        $result = $this->pollStatus();
+
+        $this->assertSame([
+            'next' => 'failed',
+            'code' => 'provisioning_failed',
+            'message' => 'Your account was created, but its workspace could not be set up. Use Connect to sign in and try again.',
+        ], $result);
+        $this->assertFalse(get_transient(self::PENDING_TRANSIENT_KEY));
+    }
+
     public static function finalizeFailureStatusProvider(): array
     {
         return [

@@ -420,6 +420,17 @@ final class SetupController
             ];
         }
 
+        // Final for this setup: the account exists, and signing in through Connect retries the workspace.
+        if (($data['provisioning'] ?? null) === 'failed') {
+            delete_transient($this->pendingTransientKey($userId));
+
+            return [
+                'next' => 'failed',
+                'code' => 'provisioning_failed',
+                'message' => 'Your account was created, but its workspace could not be set up. Use Connect to sign in and try again.',
+            ];
+        }
+
         // Still pending — wizard keeps polling.
         return [
             'next' => 'check_inbox',
